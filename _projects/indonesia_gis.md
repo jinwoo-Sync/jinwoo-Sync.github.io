@@ -13,11 +13,11 @@ order: 1
 - **프로젝트명**: 대규모 도시급 항공 GIS 상용 툴 개발 (Indonesia Project)
 - **기간**: 2025.07 ~ 2026.05
 - **역할**: Team Member (C# 파이프라인 설계 및 최적화, 딥러닝 모듈 통합)
-- **요약**: 도시 규모 항공 LiDAR 데이터(LAS)를 실시간에 가깝게 다루기 위해 옥트리 구조(COPC) 라이브러리를 도입하고, Python으로 만든 바닥 점군 추출과 LOD 자동 모델링을 C#으로 개발
+- **요약**: 도시 규모 항공 LiDAR 데이터(LAS)를 실시간에 가깝게 다루기 위해 옥트리 구조(COPC) 라이브러리를 도입하고, Python으로 만들어진 바닥 점군 추출과 LOD 자동 모델링 코드를 C#으로 컨버팅
 - **기술 (Tech Stack)**: C#(.NET), Python, C++ Interop(Marshalling), winui3, PyInstaller, Cython
 
 ##  주요 성과 (Key Achievements)
-- 도시 항공 LiDAR 데이터의 실시간 처리를 위해 옥트리 구조(COPC) 라이브러리를 도입하고, Python으로 만든 바닥 점군 추출과 LOD 자동 모델링을 상용 배포용 C#으로 개발
+- 도시 항공 LiDAR 데이터의 실시간 처리를 위해 옥트리 구조(COPC) 라이브러리를 도입하고, Python으로 만들어진 바닥 점군 추출과 LOD 자동 모델링 코드를 상용 배포용 C#으로 컨버팅
 - **C++ COPC 라이브러리를 C# 마샬링으로 직접 통합**하여 단일 파이프라인 내 대용량 점군 실시간 로드 환경 구축
 
 ##  상세 업무 및 기여 (Responsibilities & Contributions)
