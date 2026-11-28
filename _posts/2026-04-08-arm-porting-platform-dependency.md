@@ -32,13 +32,19 @@ void OrinNano::start() { GPIO::setmode(GPIO::BCM); ... }
 
 ---
 
-## 케이스 2 — GPS Xsens SDK ELF Format Error
+## 케이스 2 — GPS Xsens SDK: 다른 아키텍처의 .so를 불러옴
 
-Xsens SDK가 `lib_x64` / `lib_arm` 바이너리를 별도 제공하는데, 기존 CMake가 `lib_x64`를 하드코딩했다. Jetson 빌드 시 오류:
+Xsens SDK가 `lib_x64` / `lib_arm` 바이너리를 별도 제공하는데, 기존 CMake가 `lib_x64`를 하드코딩했다. 그래서 Jetson(aarch64) 빌드가 x86-64용 `libxscontroller.so`를 링크하고 실행 폴더로 복사해, SDK를 쓰지 못했다.
+
+라이브러리가 어느 아키텍처용인지는 `file`이나 `readelf -h`로 바로 확인할 수 있다.
 
 ```
-wrong ELF class: ELFCLASS64 (x86)   # x86 바이너리를 aarch64에서 로드 시도
+$ file xsens/lib_x64/libxscontroller.so   # "x86-64"로 나옴
+$ file xsens/lib_arm/libxscontroller.so   # "ARM aarch64"로 나옴
+$ uname -m                                # Jetson은 aarch64
 ```
+
+참고로 `wrong ELF class` 오류는 32비트와 64비트(ELFCLASS32, ELFCLASS64)가 섞였을 때 나오는 메시지다. x86-64와 aarch64는 둘 다 64비트라 클래스는 같고 아키텍처(`e_machine`)가 다르기 때문에, 이 경우에는 링커가 `file in wrong format`, `skipping incompatible` 같은 메시지를 낸다.
 
 **해결**: `ARCH_FLAGS`(= `CMAKE_SYSTEM_PROCESSOR` 감지 변수)로 경로 분기.
 

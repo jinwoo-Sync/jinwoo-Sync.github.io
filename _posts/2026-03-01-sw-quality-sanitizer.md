@@ -100,17 +100,18 @@ x86-64에서는 우연히 넘어가기도 했지만, ARM64에서는 **부동소�
 
 | 항목 | 내용 |
 |------|------|
-| **문제** | Eigen 고정 크기 행렬은 32바이트 정렬 요구 → ARM64에서 `new` 기본 정렬 8바이트라 Assertion 즉시 실패 |
-| **탐지** | UBSan `-fsanitize=alignment` — `misaligned address requires 32 byte alignment` |
+| **문제** | ARM 빌드로 옮기자 캘리브레이션 로드 시점에 Eigen 정렬 assert로 즉시 abort |
+| **원인** | Eigen의 고정 크기 벡터화 타입(`Quaterniond` 등)을 멤버로 둔 구조체를 일반 `new`와 `std::vector` 기본 allocator로 할당. C++17 이전의 `new`는 타입이 요구하는 확장 정렬을 보장하지 않아서, Eigen이 요구하는 정렬(SSE, NEON 16바이트, AVX 빌드 32바이트)이 깨질 수 있음 |
+| **탐지** | Eigen의 unaligned array assert, UBSan `-fsanitize=alignment`의 정렬 위반 보고 |
 | **파일** | `CoreModule/src/io/Mt_format.h` |
 
 ```cpp
 // 이전: 정렬 매크로 없음
 struct CalibLidarCamera {
-    Eigen::Matrix<double,3,1> translationMatrix;  // 32바이트 정렬 요구
-    Eigen::Quaterniond quaternion;
+    Eigen::Matrix<double,3,1> translationMatrix;  // 24바이트, 벡터화 대상 아님
+    Eigen::Quaterniond quaternion;                 // 벡터화 대상: 16바이트(AVX 빌드는 32바이트) 정렬 요구
 };
-std::vector<CalibLidarCamera> m_vecCalib;         // 일반 allocator
+std::vector<CalibLidarCamera> m_vecCalib;         // 일반 allocator: 정렬 보장 없음
 
 // 이후
 struct CalibLidarCamera {
@@ -122,7 +123,9 @@ std::vector<CalibLidarCamera,
     Eigen::aligned_allocator<CalibLidarCamera>> m_vecCalib;
 ```
 
-x86_64은 `new` 기본 정렬이 16바이트라 Eigen 요구(32바이트)를 우연히 맞추는 경우가 많아 assertion이 안 터진다. ARM64는 기본 정렬이 8바이트 → ARM 노트북에 올리는 순간 캘리브 로드 시점에 즉시 abort.
+x86 빌드에서는 이 문제가 드러나지 않았다. 할당기가 우연히 정렬된 주소를 돌려줬거나 벡터화 설정이 달랐기 때문일 가능성이 크고, 보장되지 않은 동작에 기대고 있었던 셈이다. Eigen이 요구하는 정렬은 컴파일 옵션(벡터화, AVX 여부)과 플랫폼에 따라 달라지므로 "x86에서 됐다"는 근거가 되지 않는다.
+
+Eigen 문서가 권하는 대로 구조체에 `EIGEN_MAKE_ALIGNED_OPERATOR_NEW`를 넣고 컨테이너에는 `Eigen::aligned_allocator`를 써서 해결했다. 참고로 C++17부터는 타입의 정렬을 지키는 `new`(aligned new)가 표준이라, Eigen 3.4 이상을 C++17로 빌드하면 이 매크로 없이도 정렬이 보장된다.
 
 ---
 
