@@ -8,7 +8,7 @@ tags: [Calibration, LiDAR, IMU, SLAM, Validation]
   <nav aria-label="breadcrumb">
     <ol class="breadcrumb">
       <li class="breadcrumb-item"><a href="{{ '/' | relative_url }}">홈</a></li>
-      <li class="breadcrumb-item"><a href="{{ '/papers.html' | relative_url }}">논문 리뷰</a></li>
+      <li class="breadcrumb-item"><a href="{{ '/posts.html' | relative_url }}">논문 리뷰</a></li>
       <li class="breadcrumb-item active">LiDAR-IMU Calibration 검증</li>
     </ol>
   </nav>
@@ -58,7 +58,7 @@ LiDAR-IMU 캘리브레이션의 **검증 방법**을 체계화하기 위해, 주
 
 | 구분 | 도구 | 특징 |
 | :--- | :--- | :--- |
-| 타겟 기반 | **Kalibr** (ETH-ASL) | 카메라/IMU/LiDAR 통합 캘리브레이션 |
+| 타겟 기반 | **Kalibr** (ETH-ASL) | 카메라/IMU 캘리브레이션 (공식 Kalibr는 LiDAR를 지원하지 않아 LiDAR는 파생 도구가 필요) |
 | 타겟리스 (초기화) | **LI_init** (HKU-Mars) | LiDAR-IMU 초기화 및 캘리브레이션 |
 | 타겟리스 (모션) | **GRIL_Calib** | 지면 평면 제약 기반 주행 캘리브레이션 |
 | 종합 패키지 | **OpenCalib** (PJLab) | LiDAR2INS, LiDAR2Cam 등 다양한 센서 보정 |
@@ -79,7 +79,7 @@ LiDAR-IMU 캘리브레이션의 **검증 방법**을 체계화하기 위해, 주
 
 Targetless, 모션 기반 연속 시간 배치 추정 알고리즘이다.
 
-*(논문 참고: Velodyne LiDAR와 3개의 IMU 위치 구성을 통한 실험 환경)*
+> 논문 실험 환경: Velodyne LiDAR와 3개의 IMU 위치 구성을 통한 실험 환경
 
 - **데이터셋**: Custom 데이터 (indoor/outdoor) + 시뮬레이션
 - **GT**: 도면(CAD) 등에서 추정된 3개의 IMU 위치를 참조값으로 사용
@@ -90,13 +90,13 @@ Targetless, 모션 기반 연속 시간 배치 추정 알고리즘이다.
 - **결과**: 변환 오차 0.0043±0.0006m, 방향 오차 0.0224±0.0026도
 - **평가 지표**: 포인트클라우드 정합 오차, 모션 모델 일관성
 
-*(논문 참고: 3개의 직교 평면과 사인파 형태 IMU 경로로 구성된 시뮬레이션 환경)*
+> 논문 실험 환경: 3개의 직교 평면과 사인파 형태 IMU 경로로 구성된 시뮬레이션 환경
 
 ### 4.2 "3D LiDAR/IMU Calibration Based on Continuous-Time Trajectory Estimation in Structured Environments" (IEEE Access 2021)
 
 연속시간 궤적 추정 기반, 구조화된 환경(수직 벽면, 수평 평면, 코너)에서의 캘리브레이션이다.
 
-*(논문 참고: 구조화된 환경에서의 캘리브레이션 시뮬레이션 및 연속시간 궤적 모델링)*
+> 논문 실험 환경: 구조화된 환경에서의 캘리브레이션 시뮬레이션 및 연속시간 궤적 모델링
 
 - **데이터셋**: 시뮬레이션 + Custom 데이터 (구조화된 환경)
 - **시뮬레이션**: 실제 센서 특성과 일치하도록 설정, 10 Monte-Carlo
@@ -110,7 +110,7 @@ LI_Calib의 확장 버전으로, Observability-Aware 분석이 추가되었다. 
 
 실제 자율주행 환경에서의 모션 기반 캘리브레이션이다.
 
-*(논문 참고: Top LiDAR와 GNSS/INS 실차 기반 실험 플랫폼 및 교차로 8자 주행 데이터 수집)*
+> 논문 실험 환경: Top LiDAR와 GNSS/INS 실차 기반 실험 플랫폼 및 교차로 8자 주행 데이터 수집
 
 - **데이터셋**: 실제 주행 환경 (복잡한 도로, 다양한 지형)
 - **GT**: CAD 모델 (하드웨어 설계값)
@@ -149,7 +149,7 @@ IMU 등 특정 센서의 위치만 제한적으로 변경한 상태에서 데이
 ![캘리브레이션 타겟 예시 2]({{ '/assets/images/papers/lidar-imu-calibration/target_rods.png' | relative_url }})
 *수직/수평 엣지 특징을 제공하는 원통형 기둥 타겟 배치*
 
-- **교차 검증 효과**: 시뮬레이션 환경에서는 캘리브레이션이 정상이나 실측 데이터에서 불량으로 나타난다면, 알고리즘 결함이 아닌 **센서 하드웨어 장착 불량(설치 공차)** 문제로 원인을 좁힐 수 있다.
+- **교차 검증 효과**: 시뮬레이션에서는 캘리브레이션이 정상인데 실측 데이터에서 불량이라면, 알고리즘 자체보다 실측 쪽 조건(센서 간 시간 동기, 캘리브레이션 주행의 운동 여기 부족, 데이터 품질)부터 의심할 수 있다.
 - 실측 데이터의 퀄리티를 정성적으로 판단하고 하드웨어/소프트웨어 문제를 분리하는 데 매우 효과적이다.
 
 </div>

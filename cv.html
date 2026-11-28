@@ -49,7 +49,7 @@ title: CV
       <p class="mb-0">
         <strong>GitHub:</strong> <a href="https://github.com/jinwoo-Sync" target="_blank">github.com/jinwoo-Sync</a> |
         <strong>Portfolio:</strong> <a href="https://jinwoo-sync.github.io/" target="_blank">jinwoo-sync.github.io</a> |
-        <strong>Current Position:</strong> Research Engineer at Mobiltech
+        <strong>Current Position:</strong> Research Engineer at StradVision
       </p>
     </div>
   </header>
@@ -64,9 +64,18 @@ title: CV
 
   <section class="mb-3">
     <h2 class="h3 mb-2 border-bottom pb-1">Work Experience</h2>
+    <div class="mb-2">
+      <h3 class="h5 mb-1">스트라드비젼</h3>
+      <p class="mb-1"><strong>연구원</strong> | Vehicle Platform팀 | 2026년 6월 - 현재</p>
+      <ul class="mb-0">
+        <li>자율주행 학습데이터 멀티센서 수집 시스템(SURF): 카메라 16대, 멀티 LiDAR, Radar, CAN 2-PC 동기 기록</li>
+        <li>저장장치, 장치 상태 감시와 Ubuntu 시스템 이미지(ISO) 릴리스</li>
+        <li>임베디드 Linux 카메라 보드(TI TDA4AL) 검증과 릴리스</li>
+      </ul>
+    </div>
     <div class="mb-1">
       <h3 class="h5 mb-1">모빌테크</h3>
-      <p class="mb-0"><strong>연구원</strong> | 2021년 11월 - 현재 (52개월)</p>
+      <p class="mb-0"><strong>연구원</strong> | 2021년 11월 - 2026년 5월</p>
     </div>
   </section>
 
@@ -74,9 +83,10 @@ title: CV
     <h2 class="h3 mb-2 border-bottom pb-1">Technical Skills</h2>
     <div>
       <p class="mb-1"><strong>Languages:</strong> C++, C#, Python, Kotlin</p>
-      <p class="mb-1"><strong>Frameworks & Tools:</strong> ROS/ROS2, OpenCV, PCL, Qt, CMake, Docker, Git, UV</p>
+      <p class="mb-1"><strong>Frameworks & Tools:</strong> ROS1, OpenCV, PCL, Qt, CMake, Docker, Git, UV</p>
       <p class="mb-1"><strong>AI/ML & GIS:</strong> YOLOv8, TensorRT, TFLite INT8, PDAL, GDAL, Rasterio</p>
-      <p class="mb-0"><strong>Embedded & Sensors:</strong> NVIDIA Jetson (Orin/Nano), Android NDK, LiDAR, Camera, GNSS, IMU</p>
+      <p class="mb-1"><strong>Embedded & Sensors:</strong> NVIDIA Jetson (Orin/Nano), TI TDA4AL, Android NDK, LiDAR, Camera, GNSS, IMU</p>
+      <p class="mb-0"><strong>Linux & Systems:</strong> V4L2(mmap), linuxptp(ptp4l, phc2sys, ts2phc), pps-gpio, chrony, ext4, TRIM, udev, 커널 모듈(.ko) 빌드, device tree overlay</p>
     </div>
   </section>
 
@@ -84,8 +94,8 @@ title: CV
     <h2 class="h3 mb-2 border-bottom pb-1">Major Projects</h2>
 
     <article class="mb-3">
-      <h3 class="h5 mb-1">대규모 도시 항공 GIS 툴 개발 <span class="badge bg-success">진행 중</span></h3>
-      <p class="text-muted mb-1">2025년 7월 - 현재 | C#, Python, PDAL, GDAL, SAM, EfficientNet, PyInstaller, Cython | 팀원</p>
+      <h3 class="h5 mb-1">대규모 도시 항공 GIS 툴 개발</h3>
+      <p class="text-muted mb-1">2025년 7월 - 2026년 5월 | C#, Python, PDAL, GDAL, SAM, EfficientNet, PyInstaller, Cython | 팀원</p>
       <ul class="mb-0">
         <li>딥러닝 연구팀과 SW 개발팀 사이에서 기술 인터페이스 역할을 맡아 핵심 알고리즘을 상용 윈도우 프로그램에 통합.</li>
         <li>연구팀 Python 코드베이스를 토대로 C#·Python 병행 개발하여 SHP 생성·포인트 클라우드 처리·DTM 생성·LOD 메쉬 출력 통합 파이프라인 구축 — PDAL 수동 입력·분산 스크립트 개별 실행 방식 대비 결과물 산출까지 전체 작업 시간 2.1배 단축.</li>
@@ -115,13 +125,13 @@ title: CV
     </article>
 
     <article class="mb-3">
-      <h3 class="h5 mb-1">Replica 프로그램 (MMS 툴) 개발 <span class="badge bg-success">진행 중</span> <span class="badge bg-primary">공인 GS인증 획득</span></h3>
-      <p class="text-muted mb-1">2022년 3월 - 현재 | C++, LiDAR SDK, Camera SDK | 팀원</p>
+      <h3 class="h5 mb-1">Replica 프로그램 (MMS 툴) 개발 <span class="badge bg-primary">GS 1등급 인증</span></h3>
+      <p class="text-muted mb-1">2022년 3월 - 2026년 5월 | C++, LiDAR SDK, Camera SDK | 팀원</p>
       <ul class="mb-0">
         <li>모바일 매핑 시스템을 위한 핵심 로깅/추출 및 센서 인터페이스 툴 개발.</li>
         <li>안정적인 LiDAR SDK 업데이트 및 신뢰성 있는 데이터 로깅 파이프라인 유지.</li>
-        <li>NVIDIA Orin Nano를 활용한 GPIO 기반 트리거 및 시간 동기화 시스템 구축.</li>
-        <li>이기종 센서 SDK를 추상화한 통합 센서 제어 모듈 개발: 카메라 (11개 SDK), LiDAR: Hesai·Velodyne, Radar, GNSS, DMI</li>
+        <li>NVIDIA Orin Nano GPIO 트리거 시험 개발(GPS에 묶인 구조의 한계로 개발 중단, 전용 트리거 보드로 전환)과 시간 동기화(pps-gpio, chrony) 구성.</li>
+        <li>이기종 센서 SDK를 추상화한 통합 센서 제어 모듈 개발: 카메라 SDK 12종, LiDAR 5사, Radar, GNSS, DMI</li>
         <li>[MMS] 자사 SLAM 모듈에서 ROS 의존성을 제거하여 독립 실행 구조 구현.</li>
         <li>[MMS] 워크플로우 효율성 개선 및 유지보수·재사용성 향상을 위한 코드베이스 모듈화.</li>
       </ul>

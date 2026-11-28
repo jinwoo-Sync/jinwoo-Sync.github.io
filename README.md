@@ -6,7 +6,5 @@ Navigate through the site to see the languages I use, my CV, research papers and
 
 The site uses [Bootstrap](https://getbootstrap.com/) for styling and the [AOS](https://github.com/michalsnik/aos) library for scroll animations.
 
-Markdown-based paper reviews are linked under the **Papers** section.
+Markdown-based paper reviews are kept under `paper-reviews/`.
 The Languages page shows icons for each language, environment and tool. Posts are displayed in a card layout with thumbnails on the home page and the Posts page.
-
-수정중.

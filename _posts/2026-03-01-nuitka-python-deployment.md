@@ -21,7 +21,7 @@ tags: [Python, Nuitka, Deployment, PyTorch]
 
 ### Nuitka 선택
 
-Nuitka는 Python 코드를 C로 트랜스파일한 뒤 네이티브 바이너리로 컴파일한다. 역컴파일이 사실상 불가능하고, 실행 속도도 개선되는 장점이 있다.
+Nuitka는 Python 코드를 C로 트랜스파일한 뒤 네이티브 바이너리로 컴파일한다. `.pyc`처럼 원본에 가까운 소스로 되돌리기가 훨씬 어렵고, 실행 속도도 개선되는 장점이 있다.
 
 ## 빌드 구성
 
@@ -70,7 +70,7 @@ MAIN_SCRIPTS = {
 
 ### 3. `exit code 0xC0000005` — 메모리 접근 위반
 
-**원인**: PyTorch 포함 시 3.7GB+가 되어 onefile PE 로더의 한계를 초과했다.
+**원인(추정)**: PyTorch 포함 시 3.7GB+가 되어 onefile 방식으로는 실행되지 않았다. PE 형식 자체의 한계(4 GB)에 가깝고, onefile은 실행할 때마다 압축을 풀어야 해서 이 크기에서는 현실적이지 않다.
 
 **해결**: `onefile: False`로 설정하여 standalone 모드 사용
 
@@ -118,7 +118,7 @@ torch.distributed → torch.utils.data.dataloader가 import
 
 ## 교훈
 
-1. **PyTorch + Nuitka onefile은 현실적으로 어렵다**: 3.7GB+ 바이너리는 PE 로더 한계를 초과한다. standalone 모드를 사용하라.
+1. **PyTorch + Nuitka onefile은 현실적으로 어렵다**: 3.7GB+ 바이너리는 onefile로 다루기에 너무 크다. standalone 모드를 사용하라.
 2. **의존성 트리를 반드시 분석하라**: `--nofollow-import-to`로 무분별하게 제외하면 런타임에 crash가 발생한다.
 3. **UV로 가상환경을 관리하면 빌드 재현성이 높아진다**: UV의 lockfile 기반 환경 관리가 Nuitka 빌드와 잘 맞는다.
 4. **GDAL/OSGEO는 Nuitka와 호환성이 낮다**: C 확장 모듈이 많아 빌드 실패 가능성이 높다.

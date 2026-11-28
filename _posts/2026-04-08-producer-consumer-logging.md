@@ -48,6 +48,8 @@ while (running) {
 }
 ```
 
+예시는 구조만 보이려고 줄였다. 실제 코드에서는 세 가지를 챙겨야 한다. 큐가 비었을 때 조건 변수로 기다려 CPU를 헛돌리지 않을 것, `pop()`이 돌려준 슬롯을 저장이 끝날 때까지 생산자가 덮어쓰지 않게 할 것, 큐가 가득 찼을 때 버릴지 기다릴지 정책을 정할 것.
+
 ### MIB/MIC 바이너리 저장 포맷
 
 파일마다 저장하지 않고 하나의 바이너리 파일에 이어붙인다.
@@ -73,12 +75,12 @@ index=2, offset=12345, size=11755, posix=..., gps_time=...
 
 | | MIB | MIC |
 |--|-----|-----|
-| 이미지 | Bayer raw (8UC1, 1채널) | Color (8UC3, 3채널, demosaic 후) |
+| 이미지 | Bayer raw (8UC1, 1채널)를 JPEG로 압축 | Color (8UC3, 3채널, demosaic 후) |
 | 인덱스 | `.txt` | `.mic.json` |
 
-MIB는 센서 raw 그대로, MIC는 demosaic 완료된 컬러 이미지다.
+MIB는 센서 raw 1채널 영상을, MIC는 demosaic 완료된 컬러 영상을 각각 JPEG로 압축해 이어 붙인다(`cv::imencode(".jpg")`).
 
-### SSD 저장 방식
+### SSD 저장 방식 프레임마다 파일을 열고 닫는 비용이 들기 때문에, 쓰기 성능만 보면 파일을 열어 둔 채 쓰고 주기적으로 flush하는 편이 낫다.
 
 매 프레임마다 `fopen("a+b")` → `fwrite` → `fclose`를 반복한다. append 모드이므로 `fseek`와 무관하게 데이터는 항상 EOF에 이어붙고, `m_llFrame_offset`은 코드가 직접 누적해서 인덱스 파일에 기록한다.
 
@@ -116,7 +118,7 @@ Camera → addFrame(bitmap)         ← 생산자 (카메라 콜백)
 
 ### bitmap 풀 — CircularQueue
 
-YUV 변환 시 매번 `ByteArray`를 새로 할당하면 GC 압박이 생긴다. 작업용 bitmap을 `CircularQueue`로 재사용한다.
+YUV 변환에 쓰는 작업용 Bitmap을 매번 새로 만들면 GC 압박이 생긴다. 그래서 작업용 bitmap을 `CircularQueue`로 재사용한다(반환하는 YUV `ByteArray`는 아직 매번 새로 할당한다).
 
 ```kotlin
 // 고정 크기 원형 버퍼 - 용량 초과 시 오래된 항목 자동 제거
@@ -178,6 +180,8 @@ private fun drainEncoder(bufferInfo: MediaCodec.BufferInfo) {
     }
 }
 ```
+
+이 `addFrame()`은 입력 버퍼를 최대 20 ms(`dequeueInputBuffer(20000)`) 기다리고 YUV 변환까지 하므로, 카메라 콜백 스레드에서 바로 부르면 "즉시 리턴"이 깨진다. 콜백은 큐에 넣기만 하고 이 함수는 인코딩 스레드에서 부르는 것이 생산자-소비자 구조에 맞다.
 
 ---
 

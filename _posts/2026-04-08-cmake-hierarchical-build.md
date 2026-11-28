@@ -1,10 +1,12 @@
 ---
 layout: post
 title: "CMake setup.cmake 매크로 기반 계층적 빌드 체계"
-tags: [CMake, C++, Build System, Cross Compilation, ARM, x86]
+tags: [CMake, C++, Build System, ARM, x86]
 ---
 
-MMS(Mobile Mapping System) 프로젝트에서 x86·ARM 동시 배포, 6개 앱 독립 빌드를 위해 `setup.cmake` 매크로 기반 계층적 빌드 체계를 운영했다.
+MMS(Mobile Mapping System) 프로젝트에서 x86·ARM 동시 배포, 5개 앱 독립 빌드를 위해 `setup.cmake` 매크로 기반 계층적 빌드 체계를 운영했다.
+
+> 관련 글: [SDK와 UI를 나누는 하나의 원칙](/2026/11/28/sdk-ui-separation.html)
 
 ---
 
@@ -21,7 +23,7 @@ MMS(Mobile Mapping System) 프로젝트에서 x86·ARM 동시 배포, 6개 앱 �
 | `add_library(이름 STATIC 소스)` | 정적 라이브러리(.a) 생성 |
 | `add_library(이름 SHARED 소스)` | 동적 라이브러리(.so) 생성 |
 | `add_library(이름 MODULE 소스)` | dlopen 전용 플러그인(.so) 생성, 링크 시점에 참조하지 않음 |
-| `file(COPY 파일 DESTINATION 경로)` | 빌드 시 파일을 지정 경로로 복사 |
+| `file(COPY 파일 DESTINATION 경로)` | cmake 실행(configure) 시점에 파일을 지정 경로로 한 번 복사. 빌드할 때마다 복사하려면 `add_custom_command(POST_BUILD)`를 쓴다 |
 | `include_guard(GLOBAL)` | 이 cmake 파일을 전체 빌드에서 딱 한 번만 로드 |
 | `macro(이름) ... endmacro()` | 반복 작업을 묶어두는 cmake 매크로 (함수처럼 호출 가능) |
 | `if(NOT TARGET 이름)` | 해당 타겟이 아직 등록되지 않은 경우에만 실행 |
@@ -37,7 +39,7 @@ MMS(Mobile Mapping System) 프로젝트에서 x86·ARM 동시 배포, 6개 앱 �
 | 런타임 로드 | OS가 앱 실행 시 자동으로 | 앱이 `dlopen()`으로 직접 |
 | ELF NEEDED 기록 | 됨 | 안 됨 |
 
-카메라 모듈을 MODULE로 만든 이유가 바로 이것이다. SHARED로 만들면 `ModuleLoder.so`가 빌드 시 `CameraAravis.so`를 링크해야 하고, Aravis SDK가 없는 장비에서 `ModuleLoder.so` 로드 자체가 실패한다. MODULE로 만들면 빌드 시 참조가 없으니, 런타임에 `dlopen("CameraAravis.so")`가 실패해도 `ModuleLoder.so`는 정상적으로 뜬다.
+카메라 모듈을 MODULE로 만든 이유가 바로 이것이다. SHARED로 만들어 `ModuleLoder.so`에 링크하면, Aravis SDK가 없는 장비에서 `ModuleLoder.so` 로드 자체가 실패한다. SHARED도 링크하지 않고 `dlopen()`만 할 수는 있지만, MODULE로 만들면 CMake가 다른 타깃에 링크하는 것 자체를 막아 "런타임에 여는 플러그인"이라는 의도가 빌드에서 강제된다. 런타임에 `dlopen("CameraAravis.so")`가 실패해도 `ModuleLoder.so`는 정상적으로 뜬다.
 
 ---
 
@@ -45,9 +47,9 @@ MMS(Mobile Mapping System) 프로젝트에서 x86·ARM 동시 배포, 6개 앱 �
 
 **문제 1 — 카메라 SDK가 아키텍처마다 달랐다**
 
-Flycapture, Spinnaker, Vimba는 x86 전용이고, Aravis·Pylon은 `lib_x64`/`lib_arm` 바이너리가 따로 존재했다. MMS 장비가 x86 PC와 Jetson(ARM) 양쪽에 배포되므로, 빌드 시스템이 **실행 환경을 자동 감지해서 올바른 SDK를 선택**해야 했다.
+사내에 있던 Flycapture, Spinnaker, Vimba SDK는 x86 바이너리뿐이었고(제조사는 ARM64용도 배포한다), Aravis·Pylon은 `lib_x64`/`lib_arm` 바이너리가 따로 존재했다. MMS 장비가 x86 PC와 Jetson(ARM) 양쪽에 배포되므로, 빌드 시스템이 **빌드 대상 환경을 자동 감지해서 올바른 SDK를 선택**해야 했다.
 
-**문제 2 — 앱이 6개, 개별/전체 빌드가 모두 가능해야 했다**
+**문제 2 — 앱이 5개, 개별/전체 빌드가 모두 가능해야 했다**
 
 LoggingTool, ExtractTool, tool_intrinsic, tool_extrinsic, visualizer_cpu — 각 앱을 개별로도 전체로도 빌드할 수 있어야 문제 모듈만 수정·재배포하거나 앱마다 버전을 독립 관리할 수 있다.
 
@@ -57,7 +59,7 @@ LoggingTool, ExtractTool, tool_intrinsic, tool_extrinsic, visualizer_cpu — 각
 
 ```
 [Layer 0]  3rd/cmake/setup.cmake
-           Eigen3, yaml-cpp, jsoncpp, ceres 등 서드파티 소스 빌드
+           Eigen3(헤더 전용), yaml-cpp, jsoncpp, ceres 등 서드파티
 
 [Layer 1]  loggingcoremodule/cmake/setup.cmake  ← 핵심 매크로 파일
            MMS_UTIL → MMS_IO → MMS_LIDAR / MMS_GPS / MMS_RADAR ...  (STATIC)
@@ -74,7 +76,7 @@ LoggingTool, ExtractTool, tool_intrinsic, tool_extrinsic, visualizer_cpu — 각
 ## 아키텍처 자동 감지 — 3단계
 
 ```cmake
-# 1단계: cmake 실행 머신의 CPU 감지 → ARCH_FLAGS 변수 하나로 이후 전체를 제어
+# 1단계: 빌드 대상(타깃) CPU 감지 → ARCH_FLAGS 변수 하나로 이후 전체를 제어 (네이티브 빌드에서는 실행 머신과 같다)
 if(CMAKE_SYSTEM_PROCESSOR MATCHES "arm|aarch64")
     set(ARCH_FLAGS "-march=armv8-a")   # ARM이면 이 값
 elseif(CMAKE_SYSTEM_PROCESSOR MATCHES "x86_64")
@@ -109,7 +111,7 @@ elseif(ARCH_FLAGS MATCHES "arm|aarch64")
 endif()
 ```
 
-`ARCH_FLAGS` 변수 하나가 2·3단계를 모두 제어한다. cmake 실행 머신 환경만으로 자동 결정되므로 별도 옵션이 없다.
+`ARCH_FLAGS` 변수 하나가 2·3단계를 모두 제어한다. `CMAKE_SYSTEM_PROCESSOR`(빌드 대상 CPU)로 자동 결정되므로 별도 옵션이 없다.
 
 ---
 
@@ -149,11 +151,11 @@ macro(_add_package_MMS_LIDAR)
   include_directories(${BASE_DIRECTORY}/loggingcoremodule/CoreModule/src/camera)
   include_directories(${BASE_DIRECTORY}/loggingcoremodule/CoreModule/src/util)
   if(NOT TARGET MMS_LIDAR)                                                        # 이미 등록됐으면 전부 skip (중복 방지)
-    _add_package_MMS_UTIL()                                                       # 의존 모듈을 먼저 재귀 호출 → cmake 그래프 등록 순서 보장
+    _add_package_MMS_UTIL()                                                       # 의존 모듈 타깃을 먼저 정의해 둔다 (아래 target_link_libraries가 참조)
     _add_package_MMS_IO()                                                         # LIDAR보다 IO가 먼저 add_subdirectory됨
     add_subdirectory(${BASE_DIRECTORY}/loggingcoremodule/CoreModule/src/lidar     # 이 모듈을 실제 빌드 대상에 등록
                      ${CMAKE_BINARY_DIR}/loggingcoremodule/CoreModule/src/lidar)
-    add_dependencies(MMS_LIDAR MMS_IO MMS_UTIL)                                  # make -j 병렬 빌드 시 링크 순서 보장
+    add_dependencies(MMS_LIDAR MMS_IO MMS_UTIL)                                  # 빌드 순서 의존을 눈에 보이게 명시 (target_link_libraries도 같은 의존을 만든다)
   endif()
 endmacro()
 ```
@@ -173,17 +175,17 @@ endmacro()
 | `_add_package_MMS_COMMUNICATION` | UTIL | MMS_UTIL |
 | `_add_package_MMS_MODULELODER` | (전부 포함) | — |
 
-`_add_package_MMS_MODULELODER`는 CoreModule 전체를 add_subdirectory하므로, 이걸 하나 호출하면 위의 모든 센서 모듈이 한 번에 빌드된다.
+MMS_LIDAR는 MMS_TRIGGER도 링크한다(2편 참고). `_add_package_MMS_MODULELODER`는 CoreModule 전체를 add_subdirectory하므로, 이걸 하나 호출하면 위의 모든 센서 모듈이 한 번에 빌드된다.
 
 ### 3가지 빌드 순서 제어 방법
 
 | 방법 | 역할 |
 |------|------|
-| 매크로 안 재귀 호출 순서 | cmake 그래프 등록 순서 보장 (UTIL → IO → LIDAR) |
-| `add_dependencies()` | `make -j` 병렬 빌드 시에도 링크 순서 보장 |
+| 매크로 안 재귀 호출 순서 | 의존 모듈 타깃을 먼저 정의 (이후 `target_link_libraries`에서 참조) |
+| `add_dependencies()` | 빌드 순서 의존을 명시 (`target_link_libraries`가 이미 만드는 의존과 겹침) |
 | `if(NOT TARGET ...)` | 여러 앱이 같은 모듈을 요청해도 한 번만 빌드 |
 
-재귀 호출만으로는 `make -j`에서 타이밍 문제가 생길 수 있고, `add_dependencies`만으로는 include 경로가 안 잡힐 수 있다. 둘 다 있어야 안전하다.
+CMake는 등록 순서가 아니라 타깃 사이의 의존 그래프로 빌드 순서를 정한다. `target_link_libraries`로 링크하면 빌드 순서 의존도 함께 생기므로, `add_dependencies`는 링크하지 않는 타깃(코드 생성 등)을 먼저 빌드해야 할 때 꼭 필요하다. 이 프로젝트에서는 의존을 눈에 보이게 하려고 둘 다 적었다.
 
 ---
 
@@ -201,13 +203,14 @@ MODULE 타입 동작 예시:
 
 ```cpp
 void* handle = dlopen("lib/CameraAravis.so", RTLD_LAZY);  // 런타임에 .so 파일 열기
+// 슬래시가 든 상대 경로는 현재 작업 디렉터리 기준이라, 실제로는 실행 파일 위치 기준 경로를 만들어 넘기는 편이 안전하다
 auto createFn = dlsym(handle, "create");                  // 함수 포인터 획득
 ICamera* cam = ((ICamera*(*)())createFn)();               // 카메라 객체 생성
 ```
 
 ### 각 컴포넌트 선택 근거
 
-**3rd party (yaml-cpp, eigen 등) → STATIC**: 배포 환경마다 시스템 버전이 다르면 동적 링크 시 런타임 오류. 정적 링크로 버전을 실행파일에 고정. 프로젝트 기간 동안 버전 교체도 없으니 동적 링크의 장점이 없다.
+**3rd party (yaml-cpp, jsoncpp 등) → STATIC** (Eigen은 헤더 전용이라 라이브러리 파일이 없다): 배포 환경마다 시스템 버전이 다르면 동적 링크 시 런타임 오류. 정적 링크로 버전을 실행파일에 고정. 프로젝트 기간 동안 버전 교체도 없으니 동적 링크의 장점이 없다.
 
 **MMS_LIDAR, MMS_GPS 등 센서 모듈 → STATIC**: `ModuleLoder.so` 하나 안으로 흡수시키기 위해. 각각을 `.so`로 만들면 배포물이 늘어나고 의존 체인이 복잡해진다.
 
@@ -217,7 +220,7 @@ MMS_UTIL.a + MMS_IO.a + MMS_LIDAR.a + MMS_GPS.a  →  ModuleLoder.so (전부 흡
 
 **카메라 SDK 래퍼 (CameraAravis 등) → MODULE**: 장비마다 붙는 카메라가 달라 빌드 시점에 구성을 모른다. `dlopen()`으로 필요한 카메라 모듈만 런타임 로드. SDK가 없는 장비에서도 `ModuleLoder.so`는 정상 로드된다.
 
-**ModuleLoder → SHARED**: 5개 앱(LoggingTool, ExtractTool, tool_intrinsic 등)이 전부 센서 드라이버를 공유. STATIC이었다면 같은 드라이버 코드가 5개 실행파일에 각각 복사됨. SHARED면 메모리에 한 번만 올라가고, 버그 수정 시 `ModuleLoder.so` 하나만 교체하면 전체 앱에 반영된다.
+**ModuleLoder → SHARED**: 5개 앱(LoggingTool, ExtractTool, tool_intrinsic 등)이 전부 센서 모듈을 공유. STATIC이었다면 같은 센서 모듈 코드가 5개 실행파일에 각각 복사됨. SHARED면 메모리에 한 번만 올라가고, 버그 수정 시 `ModuleLoder.so` 하나만 교체하면 전체 앱에 반영된다.
 
 ---
 
@@ -228,7 +231,7 @@ bin_x64/
 ├── LoggingTool           ← 실행파일
 ├── ExtractTool           ← 실행파일
 ├── tool_intrinsic        ← 실행파일
-├── ModuleLoder.so        ← 센서 드라이버 통합 (MMS_LIDAR.a 등 흡수됨)
+├── ModuleLoder.so        ← 센서 모듈 통합 (MMS_LIDAR.a 등 흡수됨)
 └── lib/
     ├── CameraAravis.so   ← MODULE: dlopen으로 런타임 로드
     ├── CameraPylon.so
@@ -237,7 +240,7 @@ bin_x64/
 
 | 컴포넌트 | 타입 | 배포 파일 | 핵심 이유 |
 |----------|------|-----------|-----------|
-| yaml-cpp, jsoncpp, eigen | STATIC (.a) | 없음 (ModuleLoder.so 안에 흡수) | 버전 고정, 배포 단순화 |
+| yaml-cpp, jsoncpp (Eigen은 헤더 전용) | STATIC (.a) | 없음 (ModuleLoder.so 안에 흡수) | 버전 고정, 배포 단순화 |
 | MMS_LIDAR, MMS_GPS 등 | STATIC (.a) | 없음 (ModuleLoder.so 안에 흡수) | ModuleLoder.so 하나로 배포 |
 | CameraAravis 등 | MODULE (.so) | lib/Camera*.so | 런타임 플러그인, SDK 격리 |
 | ModuleLoder | SHARED (.so) | ModuleLoder.so | 여러 앱 공유, 단독 교체 가능 |

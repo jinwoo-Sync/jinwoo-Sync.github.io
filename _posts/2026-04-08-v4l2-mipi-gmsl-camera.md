@@ -4,13 +4,13 @@ title: "V4L2로 MIPI/GMSL 카메라 직접 연결하기 — Jetson Orin 전용"
 tags: [C++, V4L2, Camera, MIPI, GMSL, Jetson, Linux, mmap]
 ---
 
-HIK 카메라는 SDK가 버퍼와 스레드를 알아서 관리해줬다. E-con MIPI/GMSL 카메라는 그런 SDK가 없었고, Linux V4L2(Video4Linux2) 커널 인터페이스를 직접 구현해야 했다. Jetson Orin 보드에서만 동작하는 구성이다.
+HIK 카메라는 SDK가 버퍼와 스레드를 알아서 관리해줬다. E-con MIPI/GMSL 카메라는 그런 SDK가 없었고, 카메라 벤더가 제공한 드라이버 위에서 Linux V4L2(Video4Linux2) API로 캡처 경로를 직접 구현해야 했다. Jetson Orin 보드에서만 동작하는 구성이다.
 
 ---
 
 ## V4L2가 뭔가
 
-리눅스 커널이 카메라·비디오 장치를 추상화하는 인터페이스다. 카메라가 `/dev/video0`, `/dev/video1` 같은 파일로 보이고, `ioctl()`로 제어한다. MIPI와 GMSL은 Jetson 내부 버스로 연결되어 각각 다른 `/dev/videoN` 번지에 매핑된다.
+리눅스 커널이 카메라·비디오 장치를 추상화하는 인터페이스다. 카메라가 `/dev/video0`, `/dev/video1` 같은 파일로 보이고, `ioctl()`로 제어한다. MIPI 카메라는 CSI-2로 바로, GMSL 카메라는 디시리얼라이저를 거쳐 CSI-2로 들어오고, 각각 `/dev/videoN` 캡처 노드로 보인다. 몇 번이 될지는 디바이스 트리와 드라이버 프로브 순서가 정한다.
 
 ---
 
@@ -20,8 +20,8 @@ HIK 카메라는 SDK가 버퍼와 스레드를 알아서 관리해줬다. E-con 
 Refresh()
   → /dev/video0, video1... 순서대로 open() 시도
   → InitDevice()
-      → VIDIOC_S_PARM   : 60fps 설정
       → VIDIOC_S_FMT    : 1920×1080, UYVY 포맷
+      → VIDIOC_S_PARM   : 60fps 설정 (포맷을 먼저 정한 뒤 프레임 속도)
       → VIDIOC_REQBUFS  : 커널에 mmap 버퍼 4개 요청
       → VIDIOC_QUERYBUF : 각 버퍼 정보 조회
       → mmap()          : 커널 버퍼를 유저 공간에 매핑
@@ -67,7 +67,7 @@ while (m_start) {
     ioctl(fd, VIDIOC_DQBUF, &buf);
 
     // 뮤텍스 밖에서 로컬 버퍼로 복사
-    memcpy(localBuffer.data(), bufferStart, 1920 * 1080 * 2);
+    memcpy(localBuffer.data(), bufferStart, 1920 * 1080 * 2);  // 고정 크기보다 buf.bytesused만큼 복사하는 편이 안전
 
     // 버퍼 즉시 반납 ← 드롭 방지 핵심
     ioctl(fd, VIDIOC_QBUF, &buf);
@@ -106,7 +106,7 @@ while (m_start) {
     bufferStart = m_deviceBuffers[device][buf.index].start;
 }
 // 뮤텍스 해제 후 memcpy
-memcpy(localBuffer.data(), bufferStart, 1920 * 1080 * 2);
+memcpy(localBuffer.data(), bufferStart, 1920 * 1080 * 2);  // 고정 크기보다 buf.bytesused만큼 복사하는 편이 안전
 // 그 다음 즉시 QBUF
 ioctl(fd, VIDIOC_QBUF, &buf);
 ```
@@ -115,14 +115,14 @@ ioctl(fd, VIDIOC_QBUF, &buf);
 
 ## MIPI와 GMSL의 차이
 
-코드는 완전히 동일하다. `/dev/videoN` 디바이스 번지만 다르다. Jetson 내부적으로 MIPI CSI 레인과 GMSL 디시리얼라이저가 각각 다른 video 노드에 매핑된다.
+코드는 완전히 동일하다. `/dev/videoN` 디바이스 번지만 다르다. MIPI와 GMSL 모두 결국 CSI-2 캡처 노드로 보이고, 어느 번호가 될지는 디바이스 트리와 프로브 순서가 정한다.
 
 ```
 MIPI  → /dev/video0, video1
 GMSL  → /dev/video2, video3
 ```
 
-`Refresh()`가 `/dev/video0`부터 순서대로 열어보고 `InitDevice()`가 성공하면 등록한다. 어떤 번지에 무엇이 붙어있는지 신경 쓸 필요 없다.
+`Refresh()`가 `/dev/video0`부터 순서대로 열어보고 `InitDevice()`가 성공하면 등록한다. 다만 `/dev/videoN` 번호는 부팅마다 바뀔 수 있어, 카메라 위치와 캘리브레이션을 정확히 맞추려면 udev 규칙, `/dev/v4l/by-path`, `VIDIOC_QUERYCAP`의 `bus_info`로 장치를 고정해야 한다.
 
 ---
 

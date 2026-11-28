@@ -11,7 +11,7 @@ tags: [Calibration, Hand-Eye, Rodrigues, SVD]
   <nav aria-label="breadcrumb">
     <ol class="breadcrumb">
       <li class="breadcrumb-item"><a href="{{ '/' | relative_url }}">홈</a></li>
-      <li class="breadcrumb-item"><a href="{{ '/papers.html' | relative_url }}">논문 리뷰</a></li>
+      <li class="breadcrumb-item"><a href="{{ '/posts.html' | relative_url }}">논문 리뷰</a></li>
       <li class="breadcrumb-item active">Hand-Eye Calibration</li>
     </ol>
   </nav>

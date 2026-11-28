@@ -1,7 +1,7 @@
 ---
 layout: project
 title: "대규모 도시급 항공 GIS 상용 툴 개발"
-period: "2025.07 ~ Present"
+period: "2025.07 ~ 2026.05"
 category: "GIS & Data Pipeline"
 tech: "C#(.NET), Python, C++ Interop(Marshalling), WPF, PyInstaller, Cython"
 role: "Team Member"
@@ -11,12 +11,12 @@ order: 1
 
 ## 프로젝트 개요 (Overview)
 - **프로젝트명**: 대규모 도시급 항공 GIS 상용 툴 개발 (Indonesia Project)
-- **기간**: 2025.07 ~ Present
+- **기간**: 2025.07 ~ 2026.05
 - **역할**: Team Member (C# 파이프라인 설계 및 최적화, 딥러닝 모듈 통합)
 - **기술 (Tech Stack)**: C#(.NET), Python, C++ Interop(Marshalling), winui3, PyInstaller, Cython
 
 ##  주요 성과 (Key Achievements)
-- 연구팀의 Python 기반 고복잡도 로직을 상용 배포용 C# 네이티브 코드로 독자 재구현하여 서비스 가용성 및 배포 안정성 확보
+- 연구팀의 Python 기반 고복잡도 로직을 상용 배포용 C# 코드로 재구현하여 서비스 가용성 및 배포 안정성 확보
 - **C++ COPC 라이브러리를 C# 마샬링으로 직접 통합**하여 단일 파이프라인 내 대용량 점군 실시간 로드 환경 구축
 
 ##  상세 업무 및 기여 (Responsibilities & Contributions)
@@ -24,13 +24,14 @@ order: 1
 ### 1. 보안 고도화 및 핵심 알고리즘 상용 패키징
 - **문제 상황/목표**: 15개 연구 모듈의 소스코드가 배포 시 역컴파일러에 의해 노출될 위험(IP 유출)을 식별, 이를 방지할 상용 수준의 보안 아키텍처 및 통합 배포 체계 구축이 필요함.
 - **해결 방안 (Action)**:
-  - **자산 선별적 보안(Selective Hardening)**: 알고리즘 로직 13종을 **Cython 바이너리($\.pyd$)**로 변환하여 소스 레벨 유출을 원천 차단하고, PyInstaller를 통해 독립 실행형($\.exe$) 환경 구축.
+  - **자산 선별적 보안(Selective Hardening)**: 알고리즘 로직 13종을 **Cython 바이너리(`.pyd`)**로 변환해 소스 코드가 그대로 노출되지 않게 하고, PyInstaller로 독립 실행형(`.exe`) 환경 구축.
   - **프레임워크 가용성 확보**: PyTorch 등 외부 라이브러리 의존성으로 인해 컴파일이 제한되는 모듈은 안정성을 우선하여 패키징 구조를 최적화하는 이원화 전략 채택.
-- **결과 (Result)**: 컴파일 적용 모듈(13종) 기준 소스코드 복구율 0% 및 전체 패키지 무단 변조 리스크 최소화. 15개 이기종 모듈을 단일 빌드 파이프라인으로 통합하여 별도 환경 구축 없이 실행 가능한 상용 수준의 Standalone 패키지 배포 성공.
+- **결과 (Result)**: 컴파일 적용 모듈(13종)은 역컴파일 도구로 원본 소스가 그대로 복구되지 않는 수준으로 보호. 15개 이기종 모듈을 단일 빌드 파이프라인으로 통합하여 별도 환경 구축 없이 실행 가능한 상용 수준의 Standalone 패키지 배포 성공.
+- Nuitka로도 같은 13개 모듈을 빌드해 봤고, 일부 모듈이 실패한 기록은 [Nuitka를 이용한 Python 프로젝트 보안 배포](/2026/03/01/nuitka-python-deployment.html)에 정리.
 
 ### 2. C++ 기반 COPC 라이브러리 C# 마샬링 통합
 - **문제 상황/목표**: C++로 작성된 COPC 라이브러리를 C# 상용 파이프라인에서 직접 호출해야 하는 상황.
-- **해결 방안 (Action)**: `[DllImport]` 정적 바인딩 대신 `NativeLibrary.Load()`로 런타임에 DLL을 동적 로드하고, `NativeLibrary.GetExport()`로 함수 포인터를 획득한 뒤 `Marshal.GetDelegateForFunctionPointer<T>()`로 C# 델리게이트로 변환하는 방식 적용. C++ 측이 할당한 포인터 배열(`IntPtr`)은 `Marshal.Copy()`로 C# 관리 배열에 복사 후 `FreePointArrays()`로 명시적 해제하여 메모리 누수 방지.
+- **해결 방안 (Action)**: `[DllImport]` 선언 방식 대신 `NativeLibrary.Load()`로 런타임에 DLL을 동적 로드하고, `NativeLibrary.GetExport()`로 함수 포인터를 획득한 뒤 `Marshal.GetDelegateForFunctionPointer<T>()`로 C# 델리게이트로 변환하는 방식 적용. C++ 측이 할당한 포인터 배열(`IntPtr`)은 `Marshal.Copy()`로 C# 관리 배열에 복사 후 `FreePointArrays()`로 명시적 해제하여 메모리 누수 방지.
 - **결과 (Result)**: 별도 프로세스 없이 C# 단일 파이프라인 내에서 COPC 기능 직접 호출 가능.
 
 > **[참고] 마샬링이란?**
@@ -59,7 +60,6 @@ order: 1
   <div style="width: 48%; text-align: center;">
     <video width="100%" height="auto" autoplay loop muted playsinline style="border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.15);">
       <source src="/assets/videos/projects/indonesia_gis/COPC_마살량.webm" type="video/webm">
-      <source src="/assets/videos/projects/indonesia_gis/COPC_마살량.mp4" type="video/mp4">
       Your browser does not support the video tag.
     </video>
     <p style="color: #666; font-size: 0.9em; margin-top: 8px;"><i>COPC 마샬링 기반 실시간 점군 스트리밍 시연 — Bounding Box 입력 시 해당 영역 즉시 로드</i></p>
