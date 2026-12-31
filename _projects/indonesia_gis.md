@@ -7,6 +7,7 @@ tech: "C#(.NET), Python, C++ Interop(Marshalling), WPF, PyInstaller, Cython"
 role: "Team Member"
 company: "Mobiltech (Indonesia Project)"
 order: 1
+excerpt: "도시 규모 항공 LiDAR 데이터를 처리하는 상용 GIS 툴. 인도네시아 국가 기본도 사업에 투입되는 모빌테크 ORTHIS의 초기 버전"
 ---
 
 ## 프로젝트 개요 (Overview)
@@ -15,6 +16,25 @@ order: 1
 - **역할**: Team Member (C# 파이프라인 설계 및 최적화, 딥러닝 모듈 통합)
 - **요약**: 도시 규모 항공 LiDAR 데이터(LAS)를 실시간에 가깝게 다루기 위해 옥트리 구조(COPC) 라이브러리를 도입하고, Python으로 만들어진 바닥 점군 추출과 LOD 자동 모델링 코드를 C#으로 컨버팅
 - **기술 (Tech Stack)**: C#(.NET), Python, C++ Interop(Marshalling), winui3, PyInstaller, Cython
+
+## 이후: 인도네시아 국가 기본도 사업으로 이어짐
+
+이 프로젝트에서 개발한 툴은 모빌테크의 AI 지도 제작 소프트웨어 **오르티스(ORTHIS)의 초기 버전**이다. 모빌테크는 2026년 12월 인도네시아 국가 기본도 구축 사업을 수주했고 이 사업에 ORTHIS를 투입한다고 발표했다.
+
+![모빌테크의 인도네시아 국가 기본도 구축 사업 수주 발표 이미지](/assets/images/projects/indonesia_gis/orthis_indonesia_contract.jpg)
+
+**항공기가 LiDAR로 도시를 스캔해 지도와 지형 데이터로 만드는 과정을 표현한 수주 발표 이미지. 출처: [모빌테크 LinkedIn](https://www.linkedin.com/feed/update/urn:li:activity:7541306538813145088)**
+
+| 항목 | 발표 내용 |
+|------|-----------|
+| 발주 | 인도네시아 지리공간정보청(BIG) |
+| 사업 | 도시지역 기본도 구축 사업 중 자바 1권역(Lot 3), 세계은행 차관 사업 |
+| 면적 | 23,453㎢ (서울의 약 40배) |
+| 결과물 | 항공사진과 LiDAR로 만드는 1:5,000 기본도와 지형, 높이 데이터 |
+| ORTHIS의 역할 | 항공사진과 LiDAR를 함께 읽어 건물, 도로, 하천을 자동 추출 |
+{: .table}
+
+**내가 참여한 범위**는 2026년 5월까지의 초기 버전 개발이다. 아래에 정리한 COPC 통합, C# 컨버팅, 연구 모듈 패키징이 여기에 해당한다. 수주와 이후 개발은 모빌테크의 성과다.
 
 ##  주요 성과 (Key Achievements)
 - 도시 항공 LiDAR 데이터의 실시간 처리를 위해 옥트리 구조(COPC) 라이브러리를 도입하고, Python으로 만들어진 바닥 점군 추출과 LOD 자동 모델링 코드를 상용 배포용 C#으로 컨버팅
