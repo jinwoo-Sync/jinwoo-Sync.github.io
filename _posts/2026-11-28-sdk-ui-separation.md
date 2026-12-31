@@ -1,10 +1,10 @@
 ---
 layout: post
-title: "SDK와 UI를 나누는 하나의 원칙: C++ 로깅 툴, C# SVM 도구, epoll 서버, 그리고 지금"
+title: "SDK와 UI를 나누는 하나의 원칙: C++ 로깅 툴, C# SVM 도구, 그리고 지금"
 tags: [C++, C#, Architecture, Callback, CMake, Unit Test]
 ---
 
-회사와 언어가 바뀌어도 나는 같은 순서로 코드를 키워 왔다. **코어(SDK)는 UI를 모르게 만들고, 작은 모듈을 혼자 빌드하고 시험한 뒤 UI에 붙인다.** 이 글은 모빌테크의 C++ 로깅 툴, 현대자동차 SVM 검증 도구(C#), Controller–Agent 서버 과제, 그리고 지금 하는 개인 프로젝트에서 이 원칙이 어떻게 구현됐는지 정리한 것이다.
+회사와 언어가 바뀌어도 나는 같은 순서로 코드를 키워 왔다. **코어(SDK)는 UI를 모르게 만들고, 작은 모듈을 혼자 빌드하고 시험한 뒤 UI에 붙인다.** 이 글은 모빌테크의 C++ 로깅 툴, 현대자동차 SVM 검증 도구(C#), 그리고 지금 하는 개인 프로젝트에서 이 원칙이 어떻게 구현됐는지 정리한 것이다.
 
 ---
 
@@ -71,34 +71,11 @@ view.SetCameraParameter(position, parameter);   // 수정도 반드시 데이터
 events.Publish(EventKey.ViewChanged, currentIndex);   // 다른 화면에는 키로만 알린다
 ```
 
-이 덕분에 뷰 튜닝, 법규와 주차 시나리오 시뮬레이터, 정량 평가를 한 도구로 묶어도 화면끼리 서로 참조하지 않았고, 작업 시간이 85~90% 줄었다. 아쉬운 점도 있었다. 화면 코드(code-behind)가 ViewModel 역할까지 맡아 커졌고, 데이터 매니저가 싱글턴이라 모듈을 따로 떼어 시험하기 어려웠다. 이 점은 아래 5절에서 고쳤다.
+이 덕분에 뷰 튜닝, 법규와 주차 시나리오 시뮬레이터, 정량 평가를 한 도구로 묶어도 화면끼리 서로 참조하지 않았고, 작업 시간이 85~90% 줄었다. 아쉬운 점도 있었다. 화면 코드(code-behind)가 ViewModel 역할까지 맡아 커졌고, 데이터 매니저가 싱글턴이라 모듈을 따로 떼어 시험하기 어려웠다. 이 점은 아래 4절에서 고쳤다.
 
 ---
 
-## 4. Controller–Agent 서버 과제: 라이브러리가 구현부를 모르게
-
-epoll 기반 Controller와 Agent가 TCP로 메시지를 주고받는 과제에서는, 프레임 재조립 라이브러리(`SvStreamBuffer`)가 실제 처리 코드를 전혀 모르게 했다.
-
-```cpp
-// 라이브러리 (stream_buffer.h): 함수 포인터와 void*만 안다
-typedef void (*FrameCallback)(const Frame* frame, void* pUser);
-SvStreamBuffer(IProtocol& protocol, FrameCallback onFrame, void* pUser, size_t capacity = 65536);
-// 프레임이 다 모이면: m_onFrame(&outFrame, m_pUser);
-
-// 인터페이스 (iframe_handler.h): static 다리 함수가 void*를 인터페이스로 되돌린다
-static void onFrame(const Frame* frame, void* pUser) {
-    IFrameHandler* handler = (IFrameHandler*)pUser;
-    handler->dispatch(*frame);
-}
-```
-
-`onFrame`이 `static`인 이유는 함수 포인터로 등록하려면 `this`가 없어야 하기 때문이고, `void* pUser`가 `this` 역할을 대신한다. Controller와 Agent는 각자 `IFrameHandler`를 상속한 구현체를 넘기기만 한다(의존성 역전).
-
-공용 라이브러리는 별도 git 저장소(submodule)로 떼어 냈고, CMake는 `SV_ALL` 가드로 두 진입점을 둔다. 루트에서 빌드하면 전체가, `src/libs`에서 빌드하면 라이브러리와 단위 테스트(gtest 4파일 11개)만 빌드된다.
-
----
-
-## 5. 지금 (개인 프로젝트 new_replica): 같은 원칙을 더 엄격하게
+## 4. 지금 (개인 프로젝트 new_replica): 같은 원칙을 더 엄격하게
 
 replicapackage의 추출 툴과 캘리브레이션 툴을 다시 설계하는 개인 프로젝트에서는 같은 원칙을 더 엄격하게 적용하고 있다.
 
@@ -109,7 +86,7 @@ replicapackage의 추출 툴과 캘리브레이션 툴을 다시 설계하는 �
 
 ---
 
-## 6. 이 구조의 대가
+## 5. 이 구조의 대가
 
 - **`void*`에는 타입 안전성이 없다.** 잘못된 객체를 넘겨도 컴파일러가 막지 못한다. 그래서 등록하는 곳과 꺼내 쓰는 곳을 한 쌍으로만 둔다.
 - **넘긴 객체의 수명은 호출하는 쪽 책임이다.** 콜백을 먼저 해제한 뒤 객체를 없애야 한다.
@@ -120,11 +97,11 @@ replicapackage의 추출 툴과 캘리브레이션 툴을 다시 설계하는 �
 
 ## 정리
 
-| | C++ 로깅 툴 (모빌테크) | C# SVM 도구 (현대자동차) | Controller–Agent 서버 과제 | new_replica (개인) |
-|--|--|--|--|--|
-| 코어가 UI를 모르게 하는 방법 | 함수 + `const void*` 콜백, `extern "C"` 플러그인 | 데이터 매니저 Get/Set, 메시지 키 | 함수 포인터 + `void*`, 인터페이스 주입 | core 포트, 생성자 주입 |
-| 단독 빌드 | 전체, 코어 모듈, 앱 하나 | 솔루션 단위 | 전체, libs 단독 (`SV_ALL`) | 전체, SDK 단독 |
-| UI 없이 검증 | 모듈별 CLI 예제 5종 | Python 검증 스크립트 | gtest 11개 | 단위 테스트 429개 |
-| 결과 | SDK 12종과 LiDAR 5사를 앱 5종이 공유, 터미널 툴 하루 | 작업 시간 85~90% 단축 | 시연 시나리오 51개 동작 | 진행 중 |
+| | C++ 로깅 툴 (모빌테크) | C# SVM 도구 (현대자동차) | new_replica (개인) |
+|--|--|--|--|
+| 코어가 UI를 모르게 하는 방법 | 함수 + `const void*` 콜백, `extern "C"` 플러그인 | 데이터 매니저 Get/Set, 메시지 키 | core 포트, 생성자 주입 |
+| 단독 빌드 | 전체, 코어 모듈, 앱 하나 | 솔루션 단위 | 전체, SDK 단독 |
+| UI 없이 검증 | 모듈별 CLI 예제 5종 | Python 검증 스크립트 | 단위 테스트 429개 |
+| 결과 | SDK 12종과 LiDAR 5사를 앱 5종이 공유, 터미널 툴 하루 | 작업 시간 85~90% 단축 | 진행 중 |
 
 관련 글: [계층형 CMake 빌드](/2026/04/08/cmake-hierarchical-build.html), [Replica 프로젝트](/projects/replica/)
