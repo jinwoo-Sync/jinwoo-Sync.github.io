@@ -134,11 +134,11 @@ excerpt: "공개 주행 데이터의 LiDAR와 카메라 7대로 도로 컬러맵
 
 ## NVIDIA 주행 데이터에 적용
 
-![NVIDIA 시내 주행 318m의 GLIM 지도](/assets/images/projects/slam_3dgs/nvidia_urban_view.jpg)
+![NVIDIA 시내 주행 318m의 GLIM 지도](/assets/images/projects/slam_3dgs/nvidia_urban_intensity_view.jpg)
 
-**시내 318m 구간의 LiDAR 지도. 도로는 반사 강도, 나머지는 높이로 색을 입힘**
+**시내 318m 구간의 LiDAR 인텐시티(반사 강도) 맵. 밝을수록 반사가 강한 곳**
 
-NVIDIA가 공개한 자율주행 데이터 18개 클립에 Argoverse 2와 같은 GLIM 기반 SLAM 도구를 코드 수정 없이 돌렸다. 새로 만든 것은 데이터 변환기뿐이다. LiDAR는 128채널, 초당 10회 스캔이며 두 데이터셋 모두 IMU가 없어 LiDAR만 썼다. 오차는 데이터셋이 제공하는 차량 궤적과 비교한 값이다.
+NVIDIA가 공개한 자율주행 데이터 18개 클립에 Argoverse 2와 같은 GLIM 기반 SLAM 도구를 코드 수정 없이 돌렸다. 새로 만든 것은 데이터 변환기뿐이다. LiDAR는 128채널, 초당 10회 스캔이며 두 데이터셋 모두 IMU가 없어 LiDAR만 썼다. 오차는 데이터셋이 제공하는 차량 궤적과 비교한 값이다. 실제 카메라 영상이 들어 있지 않아 3DGS는 학습하지 않았다.
 
 표의 값은 이렇게 쟀다.
 
@@ -146,7 +146,7 @@ NVIDIA가 공개한 자율주행 데이터 18개 클립에 Argoverse 2와 같은
 - **APE RMSE**: 이 거리들의 제곱 평균에 루트를 씌운 값. 전체 구간의 대표 오차이며, 단순 평균보다 크게 벗어난 순간이 더 많이 반영된다.
 - **최대 오차**: 가장 크게 벗어난 순간의 거리.
 
-예를 들어 APE RMSE 5.3cm는 추정한 차량 위치가 기준 위치에서 보통 5cm 정도 벗어났다는 뜻이다. 위치만 비교한 값이라 차량 방향의 오차, 지도 품질, 3DGS 화질은 포함하지 않는다.
+예를 들어 APE RMSE 5.3cm는 추정한 차량 위치가 기준 위치에서 보통 5cm 정도 벗어났다는 뜻이다. 위치만 비교한 값이라 차량 방향의 오차, 지도 품질은 포함하지 않는다.
 
 ### 20초 주행 10개
 NVIDIA 주행 데이터 중 결과를 공개해도 되는 것으로는 찾은 범위에서 가장 긴 클립이다. 10개 모두 추적에 성공했고, 9개는 평균 오차가 10cm 아래다. 구간 길이는 포즈가 나온 부분만 잰 값이며 마지막 1초 안팎은 빠진다.
@@ -165,13 +165,13 @@ NVIDIA 주행 데이터 중 결과를 공개해도 되는 것으로는 찾은 �
 | 116 | 20 | 5.7 | 32.5 |
 {: .table}
 
-![시내 318m 구간을 위에서 본 지도와 궤적](/assets/images/projects/slam_3dgs/nvidia_urban_map.jpg)
+![시내 318m 구간을 위에서 본 지도와 궤적](/assets/images/projects/slam_3dgs/nvidia_urban_intensity_map.jpg)
 
 **시내 318m, 평균 오차 5.3cm. 흰색은 NVIDIA 제공 궤적, 주황색은 GLIM 궤적**
 
-![고속도로 417m 구간을 위에서 본 지도와 궤적](/assets/images/projects/slam_3dgs/nvidia_long_map.jpg)
+![고속도로 417m 구간을 위에서 본 지도와 궤적](/assets/images/projects/slam_3dgs/nvidia_long_intensity_map.jpg)
 
-**고속도로 417m, 평균 오차 31.4cm. 도로 위 파란 점은 다 지우지 못한 주행 차량**
+**고속도로 417m, 평균 오차 31.4cm. 도로 위에 반복되는 짧은 자국은 다 지우지 못한 주행 차량**
 
 ### 10초 주행 8개
 시속 70km 아래에서는 오차가 2.6~5.4cm였지만, 시속 120km 안팎으로 달리는 고속도로에서는 크게 나빠졌다.
@@ -190,22 +190,6 @@ NVIDIA 주행 데이터 중 결과를 공개해도 되는 것으로는 찾은 �
 
 311m 클립은 출발 직후가 문제였다. 차가 스캔 사이에 3.5m씩 움직이는데 GLIM은 첫 이동을 0.9m로 추정했고, 1초쯤 지나서야 실제 속도를 따라잡았다. 실패한 317m 클립은 끝까지 따라잡지 못해 이동 거리를 30m로 추정했다. 출발 속도를 IMU나 휠 속도로 알려주면 나아지는지는 아직 확인하지 않았다.
 
-### 3DGS 학습
-
-![NVIDIA 데이터의 원본 영상과 3DGS 렌더링 비교](/assets/images/projects/slam_3dgs/nvidia_comparison.jpg)
-
-**왼쪽은 데이터셋의 영상, 오른쪽은 3DGS 렌더링. 모두 학습에서 뺀 시점**
-
-152m 클립의 앞 4초(68m)를 정면 카메라 한 대로 학습했다. 학습에 105장, 평가에 16장을 썼고 PSNR은 자차 보닛을 뺀 영역에서 평균 **26.75dB**다. 30,000회 학습에 988초 걸렸고 가우시안은 104만 개다. 앞서가던 파란 차는 움직이는 물체라 렌더링에서 사라지거나 번진다.
-
-이 영상은 실제 카메라로 찍은 것이 아니다. NVIDIA가 실제 주행 데이터의 라벨을 바탕으로 AI(Cosmos)로 생성했다. LiDAR와 궤적은 실제 주행에서 나온 값이므로 위의 궤적 오차는 실측 결과지만, PSNR은 생성 영상을 얼마나 잘 재현했는지를 뜻한다. 카메라 수와 영상이 달라 Argoverse 2의 PSNR과 바로 비교할 수 없다.
-
-![생성 영상의 색을 LiDAR 점에 입힌 컬러맵](/assets/images/projects/slam_3dgs/nvidia_colormap.jpg)
-
-**생성 영상의 색을 LiDAR 점에 입힌 결과. 가운데 오른쪽의 흰 나무는 LiDAR에는 있지만 영상에는 하늘로 그려진 곳**
-
-차선, 연석, 표지판은 LiDAR와 영상의 위치가 맞지만 건물과 나무는 어긋나는 곳이 있다.
-
 ## 한계와 다음 단계
 - **촬영 경로 밖 시점**: 평가 사진은 모두 주행 경로 위에 있어 차선을 옮긴 것처럼 경로를 벗어난 시점의 화질은 아직 재지 않음
 - **가까운 차량과 측면**: 차량 바로 옆의 주차 차량은 몇 장에만 찍혀 흐리게 복원됨
@@ -215,7 +199,7 @@ NVIDIA 주행 데이터 중 결과를 공개해도 되는 것으로는 찾은 �
 
 ## 데이터 출처와 라이선스
 - [Argoverse 2 Sensor Dataset](https://www.argoverse.org/av2.html), © 2021 Argo AI, LLC, [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/). 이 데이터로 만든 이 페이지의 이미지도 같은 라이선스를 따르며 비상업 용도로만 쓸 수 있다. 원본에 왜곡 보정, 투영, 렌더링을 적용했다.
-- [Cosmos-Transfer1-7B-Sample-AV-Data-Example](https://huggingface.co/datasets/nvidia/Cosmos-Transfer1-7B-Sample-AV-Data-Example)(20초 클립), [PhysicalAI-Autonomous-Vehicle-Cosmos-Drive-Dreams](https://huggingface.co/datasets/nvidia/PhysicalAI-Autonomous-Vehicle-Cosmos-Drive-Dreams)(10초 클립과 생성 영상), NVIDIA, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). 원본에 좌표 변환, 왜곡 보정, 투영, 렌더링을 적용했다.
+- [Cosmos-Transfer1-7B-Sample-AV-Data-Example](https://huggingface.co/datasets/nvidia/Cosmos-Transfer1-7B-Sample-AV-Data-Example)(20초 클립), [PhysicalAI-Autonomous-Vehicle-Cosmos-Drive-Dreams](https://huggingface.co/datasets/nvidia/PhysicalAI-Autonomous-Vehicle-Cosmos-Drive-Dreams)(10초 클립), NVIDIA, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). 원본에 좌표 변환과 렌더링을 적용했다.
 
 ## 사용한 오픈소스
 - [GLIM](https://github.com/koide3/glim): LiDAR SLAM
